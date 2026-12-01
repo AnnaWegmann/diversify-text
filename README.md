@@ -2,7 +2,7 @@
 
 This package helps you generate stylistically diverse paraphrases of your own texts using huggingface transformer models locally, or proprietary models through their API.
 
-**[Full documentation](https://annawegmann.github.io/diversify_text/)**
+**[Full documentation](https://annawegmann.github.io/diversify-text/)**
 
 ## First steps
 
