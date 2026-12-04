@@ -180,7 +180,7 @@ Default style bank
 
 Used by the prompting method.  The example texts for these styles
 (and for the unusual styles below) are in `stylebank.json
-<https://github.com/AnnaWegmann/diversify_text/blob/main/diversify_text/styles/stylebank.json>`_.
+<https://github.com/AnnaWegmann/diversify-text/blob/main/diversify_text/styles/stylebank.json>`_.
 Selectable via ``n``, by name, or by 0-based index.  The examples of
 ``gender_female`` and ``gender_male`` come from published studies; see
 :doc:`gender_examples`.  The examples of the three age styles come
@@ -207,7 +207,7 @@ Unusual styles
 Used by the prompting method.  Too far from contemporary English to be
 useful defaults.  Selectable by name only.  Examples are in
 `stylebank.json
-<https://github.com/AnnaWegmann/diversify_text/blob/main/diversify_text/styles/stylebank.json>`_.
+<https://github.com/AnnaWegmann/diversify-text/blob/main/diversify_text/styles/stylebank.json>`_.
 
 .. include:: _generated/default_unusual.inc
 
@@ -218,7 +218,7 @@ Surface-level styles
 
 Used by the prompting method.  Surface changes to the text, defined by
 example texts.  The examples are in `surfacebank.json
-<https://github.com/AnnaWegmann/diversify_text/blob/main/diversify_text/styles/surfacebank.json>`_.
+<https://github.com/AnnaWegmann/diversify-text/blob/main/diversify_text/styles/surfacebank.json>`_.
 Selectable by name only:
 
 .. include:: _generated/surface_bank.inc

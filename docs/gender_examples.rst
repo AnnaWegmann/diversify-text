@@ -5,7 +5,7 @@ The example texts of the styles ``gender_female`` and ``gender_male``
 are taken from published studies on how women and men write and speak.
 All other styles of the default style bank come from corpora; these
 are listed in the `style bank README
-<https://github.com/AnnaWegmann/diversify_text/blob/main/diversify_text/styles/README.md>`_.
+<https://github.com/AnnaWegmann/diversify-text/blob/main/diversify_text/styles/README.md>`_.
 
 The examples are about style only: how people write or speak, not what
 they write about.  Every text was checked against the full text of the

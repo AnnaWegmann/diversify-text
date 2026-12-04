@@ -124,7 +124,7 @@ Style
 ``style_similarity`` scores how close a paraphrase is to its target
 style.  Higher is better.  It compares the paraphrase with the example
 texts of its style in `stylebank.json
-<https://github.com/AnnaWegmann/diversify_text/blob/main/diversify_text/styles/stylebank.json>`_
+<https://github.com/AnnaWegmann/diversify-text/blob/main/diversify_text/styles/stylebank.json>`_
 (the default and unusual styles), using the style embedding model
 `AnnaWegmann/Style-Embedding
 <https://huggingface.co/AnnaWegmann/Style-Embedding>`_, which
