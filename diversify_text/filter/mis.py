@@ -41,12 +41,13 @@ class MISFilter:
         min_score: float = _DEFAULT_MIN_SCORE,
         max_attempts: int = _DEFAULT_MAX_ATTEMPTS,
     ) -> None:
+        from diversify_text._metrics import Mis
         from diversify_text._utils import default_device
 
         self.device = device or default_device()
         self.min_score = min_score  # validated by setter
         self.max_attempts = max_attempts  # validated by setter
-        self._mis = None
+        self._metric = Mis(device=self.device)
 
     @property
     def min_score(self) -> float:
@@ -70,19 +71,7 @@ class MISFilter:
 
     def prepare(self) -> None:
         """Pre-load the MIS model."""
-        self._ensure_model()
-
-    def _ensure_model(self):
-        if self._mis is None:
-            from mutual_implication_score import MIS
-
-            from diversify_text._utils import suppress_hf_load_noise
-
-            with suppress_hf_load_noise():
-                logger.info("Loading MIS model on %s ...", self.device)
-                self._mis = MIS(device=self.device)
-            logger.info("MIS model loaded.")
-        return self._mis
+        self._metric.prepare()
 
     def score(
         self,
@@ -90,18 +79,6 @@ class MISFilter:
         paraphrases: list[str],
     ) -> list[float]:
         """Compute MIS scores for aligned (original, paraphrase) pairs.
-
-        Re-implementation of ``MIS.compute()`` from
-        `mutual_implication_score <https://github.com/s-nlp/mutual_implication_score/blob/b47c88e978f510b3dee1d4bde1f22b054c67ad62/mutual_implication_score/mis_wrapper.py#L38>`_.
-        The upstream version crashes on NumPy ≥ 2.0 because
-        ``model()`` returns shape ``(batch, 1)`` tensors, and after
-        ``.cpu().numpy()`` + ``list.extend()`` each element is a 1-D
-        array of shape ``(1,)`` on which ``float()`` raises
-        ``TypeError: only 0-dimensional arrays can be converted to
-        Python scalars``.
-
-        Fix: added ``.flatten()`` before ``.tolist()`` so the tensor is
-        squeezed to 1-D before conversion.
 
         Parameters
         ----------
@@ -117,40 +94,8 @@ class MISFilter:
         """
         if len(originals) != len(paraphrases):
             raise ValueError("originals and paraphrases must have the same length")
-        import torch
-        from torch.utils.data import DataLoader
-
-        mis = self._ensure_model()
-
-        # Follows the structure of MIS.compute():
-        # https://github.com/s-nlp/mutual_implication_score/blob/b47c88e978f510b3dee1d4bde1f22b054c67ad62/mutual_implication_score/mis_wrapper.py#L38
-        #
-        # Changes from upstream:
-        # - PairsDatasetInference replaced with list(zip(...)) (equivalent)
-        # - merged_prob uses .flatten().tolist() instead of .cpu().numpy()
-        #   followed by float(e), which crashes on NumPy ≥ 2.0.
-        dataset_direct = list(zip(originals, paraphrases))
-        dataloader_direct = DataLoader(dataset_direct, batch_size=16)
-        dataset_reverse = list(zip(paraphrases, originals))
-        dataloader_reverse = DataLoader(dataset_reverse, batch_size=16)
-
-        preds = []
-        for b1, b2 in zip(dataloader_direct, dataloader_reverse):
-            with torch.no_grad():
-                tokenized1 = mis.tokenizer(
-                    *b1, padding=True, truncation="longest_first",
-                    return_tensors="pt",
-                ).to(mis.device)
-                tokenized2 = mis.tokenizer(
-                    *b2, padding=True, truncation="longest_first",
-                    return_tensors="pt",
-                ).to(mis.device)
-                merged_prob = mis.model(tokenized1, tokenized2)
-                merged_prob = torch.sigmoid(merged_prob)
-            # upstream: merged_prob.cpu().numpy() then float(e) — crashes on
-            # NumPy ≥ 2.0 because elements are shape-(1,) arrays.
-            preds.extend(merged_prob.cpu().flatten().tolist())
-        return preds
+        self._metric.prepare()
+        return self._metric.compute(originals, paraphrases)[self._metric.name]
 
     def replace_low_scoring(
         self,

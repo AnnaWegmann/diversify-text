@@ -343,14 +343,63 @@ class Mis(Metric):
     def prepare(self) -> None:
         from mutual_implication_score import MIS
 
-        self._scorer = _cached(
-            (self.name, None, self.device),
-            lambda: MIS(device=self.device),
-        )
+        from diversify_text._utils import suppress_hf_load_noise
+
+        def load():
+            with suppress_hf_load_noise():
+                return MIS(device=self.device)
+
+        self._scorer = _cached((self.name, None, self.device), load)
 
     def compute(self, originals, paraphrases):
-        scores = self._scorer.compute(originals, paraphrases)
-        return {self.name: [float(s) for s in scores]}
+        """Compute MIS scores for aligned (original, paraphrase) pairs.
+
+        Re-implementation of ``MIS.compute()`` from
+        `mutual_implication_score <https://github.com/s-nlp/mutual_implication_score/blob/b47c88e978f510b3dee1d4bde1f22b054c67ad62/mutual_implication_score/mis_wrapper.py#L38>`_.
+        The upstream version crashes on NumPy ≥ 2.0 because
+        ``model()`` returns shape ``(batch, 1)`` tensors, and after
+        ``.cpu().numpy()`` + ``list.extend()`` each element is a 1-D
+        array of shape ``(1,)`` on which ``float()`` raises
+        ``TypeError: only 0-dimensional arrays can be converted to
+        Python scalars``.
+
+        Fix: added ``.flatten()`` before ``.tolist()`` so the tensor is
+        squeezed to 1-D before conversion.
+        """
+        import torch
+        from torch.utils.data import DataLoader
+
+        mis = self._scorer
+
+        # Follows the structure of MIS.compute():
+        # https://github.com/s-nlp/mutual_implication_score/blob/b47c88e978f510b3dee1d4bde1f22b054c67ad62/mutual_implication_score/mis_wrapper.py#L38
+        #
+        # Changes from upstream:
+        # - PairsDatasetInference replaced with list(zip(...)) (equivalent)
+        # - merged_prob uses .flatten().tolist() instead of .cpu().numpy()
+        #   followed by float(e), which crashes on NumPy ≥ 2.0.
+        dataset_direct = list(zip(originals, paraphrases))
+        dataloader_direct = DataLoader(dataset_direct, batch_size=16)
+        dataset_reverse = list(zip(paraphrases, originals))
+        dataloader_reverse = DataLoader(dataset_reverse, batch_size=16)
+
+        preds = []
+        for b1, b2 in zip(dataloader_direct, dataloader_reverse):
+            with torch.no_grad():
+                tokenized1 = mis.tokenizer(
+                    *b1, padding=True, truncation="longest_first",
+                    return_tensors="pt",
+                ).to(mis.device)
+                tokenized2 = mis.tokenizer(
+                    *b2, padding=True, truncation="longest_first",
+                    return_tensors="pt",
+                ).to(mis.device)
+                merged_prob = mis.model(tokenized1, tokenized2)
+                merged_prob = torch.sigmoid(merged_prob)
+            # upstream: merged_prob.cpu().numpy() then float(e) — crashes on
+            # NumPy ≥ 2.0 because elements are shape-(1,) arrays.
+            preds.extend(merged_prob.cpu().flatten().tolist())
+        return {self.name: preds}
 
 
 # ------------------------------------------------------------------
