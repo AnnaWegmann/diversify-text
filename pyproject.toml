@@ -47,10 +47,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/AnnaWegmann/diversify_text"
-Documentation = "https://annawegmann.github.io/diversify_text/"
-Repository = "https://github.com/AnnaWegmann/diversify_text"
-Issues = "https://github.com/AnnaWegmann/diversify_text/issues"
+Homepage = "https://github.com/AnnaWegmann/diversify-text"
+Documentation = "https://annawegmann.github.io/diversify-text/"
+Repository = "https://github.com/AnnaWegmann/diversify-text"
+Issues = "https://github.com/AnnaWegmann/diversify-text/issues"
 
 [dependency-groups]
 dev = [
