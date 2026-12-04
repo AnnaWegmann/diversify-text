@@ -26,8 +26,15 @@ _MODEL_CACHE: dict[tuple[str, str | None, str], Any] = {}
 
 
 def _cached(key: tuple[str, str | None, str], loader: Callable[[], Any]) -> Any:
-    """Return a cached model, loading it on first use."""
+    """Return a cached model, loading it on first use.
+
+    A model is kept on one device only: loading it on another device
+    drops the copy on the previous one.
+    """
     if key not in _MODEL_CACHE:
+        name, model, _ = key
+        for other in [k for k in _MODEL_CACHE if k[:2] == (name, model)]:
+            del _MODEL_CACHE[other]
         _log.info("Loading model for metric %r (model=%r, device=%r)", *key)
         _MODEL_CACHE[key] = loader()
     return _MODEL_CACHE[key]

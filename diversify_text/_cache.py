@@ -5,9 +5,11 @@ objects must be cheap to create, and anything expensive — model
 loading — happens inside a *loader*, a small function whose only job
 is to load and return one model, wrapped with :func:`model_cache`.
 The loaders live next to their model classes: the causal language
-model in :mod:`diversify_text.llm`, the TinyStyler model in
-:mod:`diversify_text.method.tinystyler.model`, and the MIS filter
-below.
+model in :mod:`diversify_text.llm` and the TinyStyler model in
+:mod:`diversify_text.method.tinystyler.model`.  The MIS model is the
+exception: the filter and the ``mis`` evaluation metric share it, so
+it is cached with the other metric models in
+:mod:`diversify_text._metrics`.
 
 Concurrent use is not supported yet: two threads hitting a cold cache
 can load the same model twice, and the MIS filter's threshold settings
@@ -51,13 +53,17 @@ def model_cache(loader: Callable) -> Callable:
 
 
 # ------------------------------------------------------------------
-# MIS filter (cached loader + thin wrapper for cheap per-call
-# settings like min_score and max_attempts)
+# MIS filter (one filter object per device + thin wrapper for cheap
+# per-call settings like min_score and max_attempts)
 # ------------------------------------------------------------------
 
 @model_cache
 def _load_mis_filter(device: str) -> MISFilter:
-    """Load the MIS filter model (expensive, cached)."""
+    """Create the MIS filter for *device*.
+
+    The filter object is cheap: its model is loaded on first use and
+    cached in :mod:`diversify_text._metrics`.
+    """
     return MISFilter(device=device)
 
 
@@ -67,13 +73,13 @@ def get_cached_mis_filter(
     min_score: float = _DEFAULT_MIN_SCORE,
     max_attempts: int = _DEFAULT_MAX_ATTEMPTS,
 ) -> MISFilter:
-    """Return cached MIS filter, reloading only when *device* changes.
+    """Return the MIS filter for *device* with the given settings.
 
-    Thin wrapper around :func:`_load_mis_filter`.  The model load is
-    cached (expensive); this function just applies cheap per-call
-    settings on the existing instance.  Changing ``min_score`` or
-    ``max_attempts`` between calls does not trigger a model reload —
-    only a device change does.
+    Thin wrapper around :func:`_load_mis_filter` that applies cheap
+    per-call settings on the existing instance.  Changing ``min_score``
+    or ``max_attempts`` between calls does not load the MIS model again
+    — only a device change does, and then the model on the previous
+    device is dropped.
 
     Parameters
     ----------
