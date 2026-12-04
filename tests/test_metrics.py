@@ -204,6 +204,23 @@ class TestMIS(ContentMetricMixin, unittest.TestCase):
 
 
 @unittest.skipUnless(
+    installed("mutual_implication_score"), "mutual_implication_score not installed"
+)
+class TestMISFilterScore(unittest.TestCase):
+    """The semantic filter scores with the real MIS model."""
+
+    def test_close_paraphrase_scores_higher_than_unrelated_text(self):
+        from diversify_text.filter import MISFilter
+
+        close, unrelated = MISFilter(device=DEVICE).score(
+            ["It was a dark and stormy night."] * 2,
+            ["The night was dark and stormy.", "Call me Ishmael."],
+        )
+
+        self.assertGreater(close, unrelated)
+
+
+@unittest.skipUnless(
     installed("sentence_transformers"), "sentence_transformers not installed"
 )
 class TestStyleSimilarity(unittest.TestCase):
@@ -323,6 +340,14 @@ class TestModelCache(unittest.TestCase):
             },
         )
         self.assertEqual(len(_MODEL_CACHE), 2)
+
+    def test_loading_a_model_on_another_device_drops_the_first_copy(self):
+        from diversify_text._metrics import _MODEL_CACHE, _cached
+
+        _cached(("mis", None, "cuda"), loader=object)
+        _cached(("mis", None, "cpu"), loader=object)
+
+        self.assertEqual(list(_MODEL_CACHE), [("mis", None, "cpu")])
 
     def test_clearing_the_cache_empties_it(self):
         from diversify_text._metrics import _MODEL_CACHE
