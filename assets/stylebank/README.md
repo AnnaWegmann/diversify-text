@@ -10,16 +10,62 @@ Download the missing source files required by the individual corpus extraction s
 
 The required source files can be downloaded from the following resources:
 
-| Corpus                                 | Source                                                                                                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Tweets Dataset (`tweets`)              | [Kaggle](https://www.kaggle.com/datasets/mmmarchetti/tweets-dataset/data)                                   |
-| NPEGL (`korp`)                         | [Språkbanken](https://spraakbanken.gu.se/en/resources/npegl-eng)                                            |
-| Middle English Corpus (`chaucer`)      | [GitHub](https://github.com/BenLambright/Middle-English-to-Modern-English-NMT)                              |
-| eWAVE (`ewave`)                        | [GitHub](https://github.com/cldf-datasets/ewave/blob/master/cldf/examples.csv)                              |
-| PASTEL (`pastel`)                      | [GitHub](https://github.com/dykang/PASTEL)                                                                  |
-| CORE Corpus (`core`)                   | [GitHub](https://github.com/TurkuNLP/CORE-corpus)                                                           |
+| Corpus | Source |
+|---|---|
+| Tweets Dataset (`tweets`) | [Kaggle](https://www.kaggle.com/datasets/mmmarchetti/tweets-dataset/data) |
+| NPEGL (`korp`) | [Språkbanken](https://spraakbanken.gu.se/en/resources/npegl-eng) |
+| Middle English Corpus (`chaucer`) | [GitHub](https://github.com/BenLambright/Middle-English-to-Modern-English-NMT) |
+| eWAVE (`ewave`) | [GitHub](https://github.com/cldf-datasets/ewave/blob/master/cldf/examples.csv) |
+| PASTEL (`pastel`) | [GitHub](https://github.com/dykang/PASTEL) |
+| CORE Corpus (`core`) | [GitHub](https://github.com/TurkuNLP/CORE-corpus) |
 | This American Life Transcripts (`tal`) | [Kaggle](https://www.kaggle.com/datasets/shuyangli94/this-american-life-podcast-transcriptsalignments/data) |
-| STEL formality sample (`stel`)         | [GitHub](https://github.com/nlpsoc/STEL/blob/main/Data/STEL/dimensions/quad_stel-dimension_formal-100_sample.tsv) |
+| STEL formality sample (`stel`) | [GitHub](https://github.com/nlpsoc/STEL/blob/main/Data/STEL/dimensions/quad_stel-dimension_formal-100_sample.tsv) |
+
+The following preprocessing steps were applied to the source corpora before extracting the samples used to populate StyleBank (cf. individual scripts).
+
+#### Tweet Dataset
+
+We kept only tweets authored by individuals, excluding organizations and other non-person entities. URLs were removed from the texts.
+
+#### NPEGL
+
+We downloaded the sample provided through the website interface, retained only complete sentences, and removed metadata markers such as `|`, `&`, and other annotation symbols.
+
+#### Middle English Corpus
+
+We used the `train.me` portion of the corpus.
+
+#### CORE Corpus
+
+We used the training split and kept only texts belonging to the following registers:
+
+`IN` (Informational),  
+`OP` (Opinion),  
+`NA` (Narrative),  
+`IP` (Informational Persuasion),  
+`ID` (Interactive Discussion),  
+`LY` (Lyrical), and  
+`HI` (Instructional).
+
+#### TCP Corpus
+
+To obtain a deterministic subset, we randomly sampled 60 source files using a fixed random seed.
+
+#### English Philosophical Texts
+
+To obtain a deterministic subset, we randomly sampled five source files using a fixed random seed. We additionally stripped common Markdown inline formatting.
+
+#### PASTEL
+
+We used the *Stories* portion of the test split to obtain longer text samples. We retained the demographic dimensions corresponding to political affiliation, age, education, ethnicity, and gender.
+
+#### Reddit Post Comment Dataset
+
+We retained only Reddit comments.
+
+#### This American Life Transcripts
+
+We used the validation split of the corpus.
 
 ### 2. Extract corpus samples
 
@@ -47,20 +93,17 @@ This generates the first:
 stylebank.json
 ```
 
-### 4. Changes after the first version.
+### 4. Changes after the first version
 
 We manually scanned, removed and edited the examples to make sure they are of high quality (i.e., no noise and representing the style in question).
 
-We also made more additions: 
+We also made more additions:
 
 We run `XGENRE_lyrical_sample.py` extract ALL 78 lyrical/prose texts across train/dev/test from https://huggingface.co/datasets/TajaKuzmanPungersek/X-GENRE-text-genre-dataset. Then starting from the first example, we manually went through the generated json file to fill up the `lyrical` leaf to 13 (some lyrics had been removed in the manual edits). Additionally, we created the `prose` leaf and filled it up to 10 as well starting from the first of the 78 example texts going until 10 high quality samples had been added.
 
-
 We replaced all texts of the `gender_female` and `gender_male` leaves, which came from PASTEL, with examples printed in published studies on how women and men write and speak. The sources of each text are listed in `docs/gender_examples.rst`.
 
-
 We replaced the five PASTEL age leaves (`age_18-24`, `age_25-34`, `age_35-44`, `age_45-54`, `age_55-74`) with three broader ones (`age_under-25`, `age_25-49`, `age_50-plus`). Their texts are blog posts from the Blog Authorship Corpus, hotel reviews from the PAN14 author profiling corpus, and four examples printed in Nguyen, Smith & Rosé (2011). We drew random candidates (one text per author, 40-110 words for blogs, 40-130 words for reviews, no links, balanced by gender) and removed poems, quotations, lists, advertisements and texts not in standard English by hand. `additional_info/age_sources.json` lists the source, age, gender and author id of every text; `docs/age_examples.rst` describes the sources.
-
 
 We added the `formal` leaf (36 sentences) and the `informal` leaf (64 sentences). `extract_stel_sample.py` reads the 100 formal/informal tasks of the STEL sample. Each task holds two sentence pairs, and a pair is the same content written once formally and once informally. The script keeps the pairs of the tasks on which at least 4 of 5 annotators agreed. From these pairs we picked sentences by hand. For `formal` we kept only sentences that read as formal on their own; most formal sentences in STEL are only formal next to their informal version ("How old are you?"). For `informal` we left out STEL sentences that read as standard English, and insults, jokes, lists and song lyrics. The `informal` leaf also holds 25 example sentences from `generation/target_styles/informal.txt` in the [TinyStyler repository](https://github.com/zacharyhorvitz/TinyStyler), which we kept as they are. In both leaves the texts that show the style most clearly come first, because the prompting method uses only the first 16 texts of a style.
 
@@ -80,7 +123,6 @@ We added the `age_child` leaf with 61 texts by children aged 4 to 7, from three 
 - 7 school texts by Year 2 pupils (ages 6 to 7) from the Growth in Grammar corpus, printed in the supplementary material of Durrant & Brenchley (2019). Their spelling was corrected by the authors. We removed the placeholder for a pupil's name ("Love from Personname.") from one text.
 
 The leaf alternates between the three sources. The first 16 texts are 6 utterances, 5 frog-story texts and 5 school texts. `additional_info/child_sources.json` lists the source, age and child of every text.
-
 
 ### 5. Generate statistics (optional)
 
